@@ -1,0 +1,23 @@
+# 股票助手全局配置
+
+mysql:
+  host: localhost
+  port: 3306
+  user: agent_user
+  password: Agent@123456         # ← 请填写 MySQL 用户密码
+  database: stock_agent
+
+data:
+  default_days: 60       # 默认拉取近 N 个交易日的日线数据
+
+llm:
+  provider: deepseek
+  api_base: https://api.deepseek.com
+  model: deepseek-chat
+
+analysis:
+  ma_periods: [5, 10, 20, 60]
+  macd_fast: 12
+  macd_slow: 26
+  macd_signal: 9
+  rsi_period: 14
