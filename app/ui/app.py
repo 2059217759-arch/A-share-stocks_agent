@@ -1,5 +1,6 @@
 """股票助手 Streamlit 前端 — 多 Agent 分析仪表盘"""
 
+import asyncio
 import sys
 from pathlib import Path
 
@@ -12,12 +13,11 @@ import streamlit as st
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import pandas as pd
-from datetime import date
 
-from app.db import get_session, StockBasic, StockDaily
-from app.data import fetch_daily_kline
-from app.analysis import compute_indicators, summarize
+from app.db import get_session, StockBasic
+from app.analysis import summarize
 from app.agents import run_analysis
+from app.skills import TechnicalSkill
 
 st.set_page_config(
     page_title="A 股股票助手",
@@ -39,65 +39,8 @@ def _load_stock_list() -> list[dict]:
 
 
 def _load_chart_data(code: str):
-    """加载日线数据并计算技术指标，用于绘图。数据过期时自动增量拉取。"""
-    from sqlalchemy.dialects.mysql import insert as mysql_insert
-    from sqlalchemy import func
-
-    with next(get_session()) as s:
-        latest_date = s.query(func.max(StockDaily.trade_date)).filter(
-            StockDaily.code == code
-        ).scalar()
-
-    is_weekday = date.today().weekday() < 5
-    needs_fetch = (latest_date is None) or (is_weekday and latest_date < date.today())
-
-    if needs_fetch:
-        df = fetch_daily_kline(code, 120)
-        if latest_date is None and df.empty:
-            return None
-        if not df.empty:
-            with next(get_session()) as s:
-                for _, row in df.iterrows():
-                    row_dict = row.to_dict()
-                    for k, v in row_dict.items():
-                        if isinstance(v, float) and pd.isna(v):
-                            row_dict[k] = None
-                    stmt = mysql_insert(StockDaily).values(**row_dict).on_duplicate_key_update(
-                        open=row_dict.get("open"),
-                        high=row_dict.get("high"),
-                        low=row_dict.get("low"),
-                        close=row_dict.get("close"),
-                        volume=row_dict.get("volume"),
-                        amount=row_dict.get("amount"),
-                        amplitude=row_dict.get("amplitude"),
-                        pct_change=row_dict.get("pct_change"),
-                        change=row_dict.get("change"),
-                        turnover=row_dict.get("turnover"),
-                    )
-                    s.execute(stmt)
-                s.commit()
-
-    with next(get_session()) as s:
-        rows = (
-            s.query(StockDaily)
-            .filter(StockDaily.code == code)
-            .order_by(StockDaily.trade_date.asc())
-            .all()
-        )
-    if not rows:
-        return None
-
-    df = pd.DataFrame([{
-        "trade_date": r.trade_date,
-        "open": r.open,
-        "high": r.high,
-        "low": r.low,
-        "close": r.close,
-        "amount": r.amount,
-    } for r in rows])
-
-    df = compute_indicators(df)
-    return df
+    """加载日线数据并计算技术指标，用于绘图。复用 TechnicalSkill 的确定性流水线。"""
+    return TechnicalSkill().get_dataframe(code)
 
 
 def _build_candlestick_chart(df: pd.DataFrame, stock_name: str) -> go.Figure:
@@ -255,7 +198,7 @@ if analyze_btn:
 # 执行分析
 if "analysis_result" not in st.session_state:
     with st.spinner("AI Agent 正在分析中，请稍候...\n\n技术面 / 基本面 / 舆情三个 Agent 并行运行"):
-        result = run_analysis(selected_code)
+        result = asyncio.run(run_analysis(selected_code))
     st.session_state["analysis_result"] = result
 
 result = st.session_state["analysis_result"]

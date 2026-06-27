@@ -2,6 +2,7 @@
 """股票助手 v2 — 多 Agent 架构"""
 
 import argparse
+import asyncio
 import time
 import pandas as pd
 from app.db import (
@@ -98,14 +99,14 @@ def cmd_spot():
     print(df.head(20).to_string())
 
 
-def cmd_agent(symbol: str):
+async def cmd_agent(symbol: str):
     """多 Agent 综合分析（技术面 + 基本面 + 舆情）"""
     print(f"\n{'=' * 60}")
     print(f" A 股多 Agent 综合分析 — {symbol}")
     print(f"{'=' * 60}")
     print("[agent] 调度中：技术分析 / 基本面 / 舆情 三个 Agent 并行执行...\n")
 
-    result = run_analysis(symbol)
+    result = await run_analysis(symbol)
 
     if result.get("error"):
         print(f"[agent] 错误: {result['error']}")
@@ -166,7 +167,7 @@ def main():
     elif args.cmd == "spot":
         cmd_spot()
     elif args.cmd == "agent":
-        cmd_agent(args.symbol)
+        asyncio.run(cmd_agent(args.symbol))
     else:
         parser.print_help()
 
