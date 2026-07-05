@@ -1,0 +1,39 @@
+[    1223ms] [WARNING] document.domain mutation is ignored because the surrounding agent cluster is origin-keyed. @ https://finance.sina.com.cn/stock/:134
+[    4971ms] TypeError: Cannot read properties of undefined (reading 'left')
+    at https://finance.sina.com.cn/stock/:822:38
+    at https://finance.sina.com.cn/stock/:840:8
+[    6294ms] [LOG] result=== {status: Object, timestamp: Sat Jul 04 21:43:42 +0800 2026, data: Object} @ https://n.sinaimg.cn/finance/stock/tzyb/stock_tzyb.js:18
+[   13137ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://jiaoyi.sina.com.cn/api/openapi_utf8.php/ZB_Room_Service.getTodayAllRoomList?&order=online_num&callback=jQuery1111020999024238496666_1783172617024&page_index=0&page_num=15&dpc=1&_=1783172617025:0
+[   15320ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://gk.sina.cn/v1/gkmatch?id=r3748:0
+[   15321ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://www.sina.com.cn/api/sina_non_standard_pdps_all_conf.js:0
+[   15429ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://zhibo.sina.com.cn/api/zhibo/feed?zhibo_id=152&id=&tag_id=0&page=1&page_size=20&type=0&callback=t17831726:0
+[   17161ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://d0.sina.com.cn/litong/zhitou/sinaads/release/sinaads.js:0
+[   17164ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://d7.sina.com.cn/litong/zhitou/sinaads/release/sinaads.js:0
+[   17165ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://wq.finance.sina.com.cn/api/order/get_keywords?callback=jQuery1111020999024238496666_1783172617026&page=1&num=5&_=1783172617028:0
+[   20318ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://interface.sina.cn/finance/api_stock_sdyj.d.json?page=1&pagesize=10&callback=sinajp_17831726268502746948991270395:0
+[   20332ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://top.finance.sina.com.cn/ws/GetTopDataList.php?top_type=day&top_cat=finance_security_pc_1_72h&top_time=today&get_new=1&top_show_num=80&top_order=DESC&js_var=OtherNews_1783172626789:0
+[   20718ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://tvax4.sinaimg.cn/crop.1.0.98.98.180/7153dd19ly8ge9amk6szwj202s02s0sl.jpg:0
+[   22796ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://newsapp.sina.cn/api/log/report?url=https%3A%2F%2Ffinance.sina.com.cn%2Fstock%2F&reportReferer=&user-agent=Mozilla%2F5.0%20(X11%3B%20Linux%20x86_64)%20AppleWebKit%2F537.36%20(KHTML%2C%20like%20Gecko)%20HeadlessChrome%2F149.0.0.0%20Safari%2F537.36:0
+[   22796ms] [ERROR] TypeError: Failed to fetch
+    at https://n.sinaimg.cn/default/7bd4e141/20251210/log.js:20:3
+    at https://n.sinaimg.cn/default/7bd4e141/20251210/log.js:33:3 @ https://n.sinaimg.cn/default/7bd4e141/20251210/log.js:30
+[   23258ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/250/cover_9ea3b103194bb7731f26a261dce98b53.jpg:0
+[   23258ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/32/cover_9d5d76a2abb7444915d069bda4fa7db1.jpg:0
+[   23259ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/18/cover_acd48b2a7f02ce2a181de4e103056379.jpg:0
+[   23259ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/220/cover_3ac14d7e3a1cb2c33ee95742397ec3a4.jpg:0
+[   23259ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/199/cover_86e1cc9c1fa8b34d61d797c11f9da594.jpg:0
+[   23260ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/105/cover_e0876ce708ffce1b667a2a4e7b5ded2f.jpg:0
+[   23303ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/55/cover_45adfd25860025590532857218bf12cf.jpg:0
+[   23303ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/218/cover_1bab44e9f45ac385183eb3d87bd4c4f4.jpg:0
+[   23305ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/195/cover_f1564ab8d1f11581520a9c80be348833.jpg:0
+[   23306ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/145/cover_6be33007aa0e5b0cd48f9c63c26dfc41.jpg:0
+[   23309ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/211/cover_d802ebcd3502bf996fbd30a680e8fdae.jpg:0
+[   23317ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/17/cover_626123197ee26035634032dd01faa9f8.jpg:0
+[   23339ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/103/cover_87391e4d298a75f5d398ecece022a4f9.jpg:0
+[   23342ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/32/cover_93b56345aee14558e86bc253ae43103b.jpg:0
+[   23344ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/99/cover_4bd045ba2047a2d104381cba3893a348.jpg:0
+[   23353ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/tiny85/145/cover_6be33007aa0e5b0cd48f9c63c26dfc41.jpg:0
+[   23371ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/tiny85/159/cover_92d76e850195bbf76ecb86984c07947f.jpg:0
+[   23372ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/166/cover_ecc30b466edd050201ad0a1ada7e8029.jpg:0
+[   23631ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/254/cover_ba95be4b1b646e3f52c7b270a5d9eacc.jpg:0
+[   23631ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/217/cover_cdfa95975e277182107bc46c23c6d7c9.jpg:0

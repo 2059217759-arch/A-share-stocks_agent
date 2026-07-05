@@ -15,6 +15,7 @@ from app.data import (
 )
 from app.analysis import compute_indicators, summarize
 from app.agents import run_analysis
+from app.favorites import add_favorite, remove_favorite, list_favorites
 from sqlalchemy.dialects.mysql import insert as mysql_insert
 
 
@@ -134,6 +135,35 @@ async def cmd_agent(symbol: str):
     print("⚠️ 以上内容由 AI Agent 生成，仅供参考，不构成投资建议")
 
 
+def cmd_fav_add(symbol: str):
+    """CLI 收藏股票"""
+    code = symbol.strip().zfill(6)
+    if add_favorite(code):
+        print(f"[fav] 已收藏 {code}")
+    else:
+        print(f"[fav] {code} 收藏失败（不存在或已在收藏夹中）")
+
+
+def cmd_fav_rm(symbol: str):
+    """CLI 取消收藏"""
+    code = symbol.strip().zfill(6)
+    if remove_favorite(code):
+        print(f"[fav] 已取消收藏 {code}")
+    else:
+        print(f"[fav] {code} 不在收藏夹中")
+
+
+def cmd_fav_list():
+    """CLI 列出收藏"""
+    favs = list_favorites()
+    if not favs:
+        print("[fav] 收藏夹为空")
+        return
+    print(f"\n收藏夹（共 {len(favs)} 只）:\n")
+    for f in favs:
+        print(f"  {f['code']} — {f['name']}")
+
+
 def main():
     parser = argparse.ArgumentParser(description="A 股股票助手 v2")
     sub = parser.add_subparsers(dest="cmd")
@@ -154,6 +184,14 @@ def main():
     p_agent = sub.add_parser("agent", help="多 Agent 综合分析（技术面+基本面+舆情）")
     p_agent.add_argument("symbol", help="股票代码，如 000001")
 
+    p_fav_add = sub.add_parser("fav-add", help="收藏股票")
+    p_fav_add.add_argument("symbol", help="股票代码，如 000001")
+
+    p_fav_rm = sub.add_parser("fav-rm", help="取消收藏")
+    p_fav_rm.add_argument("symbol", help="股票代码，如 000001")
+
+    sub.add_parser("fav-list", help="列出所有收藏")
+
     args = parser.parse_args()
 
     if args.cmd == "setup":
@@ -168,6 +206,12 @@ def main():
         cmd_spot()
     elif args.cmd == "agent":
         asyncio.run(cmd_agent(args.symbol))
+    elif args.cmd == "fav-add":
+        cmd_fav_add(args.symbol)
+    elif args.cmd == "fav-rm":
+        cmd_fav_rm(args.symbol)
+    elif args.cmd == "fav-list":
+        cmd_fav_list()
     else:
         parser.print_help()
 

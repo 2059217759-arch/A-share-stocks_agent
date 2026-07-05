@@ -2,8 +2,16 @@
 
 import asyncio
 import json
+import time
+import logging
 from typing import Annotated, TypedDict
 
+from openai import (
+    RateLimitError,
+    APITimeoutError,
+    APIConnectionError,
+    InternalServerError,
+)
 from langgraph.graph import StateGraph, END
 from langgraph.types import Send
 from langchain_core.utils.function_calling import convert_to_openai_function
@@ -18,6 +26,11 @@ from .tools import (
     get_stock_comment,
 )
 from .prompts import TECH_PROMPT, FUND_PROMPT, SENT_PROMPT, SYNTH_PROMPT
+
+logger = logging.getLogger(__name__)
+
+# LLM 可重试异常类型
+_RETRYABLE = (RateLimitError, APITimeoutError, APIConnectionError, InternalServerError)
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -43,6 +56,65 @@ SENT_TOOLS = [get_stock_news, get_stock_hot_rank, get_stock_comment, get_stock_i
 
 
 # ═══════════════════════════════════════════════════════════════
+#  LLM 调用辅助（含指数退避重试）
+# ═══════════════════════════════════════════════════════════════
+
+_MAX_RETRIES = 3
+_RETRY_BASE_DELAY = 1.0  # 秒
+
+
+def _retry_create(client, model, messages, max_tokens, temperature=0.3):
+    """同步 LLM 调用，带指数退避重试（3 次）。"""
+    last_exc = None
+    for attempt in range(_MAX_RETRIES):
+        try:
+            return client.chat.completions.create(
+                model=model,
+                messages=messages,
+                temperature=temperature,
+                max_tokens=max_tokens,
+            )
+        except _RETRYABLE as e:
+            last_exc = e
+            delay = _RETRY_BASE_DELAY * (2 ** attempt)
+            logger.warning(
+                "LLM 调用失败 (attempt %d/%d)，%s 后重试: %s",
+                attempt + 1, _MAX_RETRIES, f"{delay:.1f}s", e,
+            )
+            if attempt < _MAX_RETRIES - 1:
+                time.sleep(delay)
+    raise last_exc  # type: ignore[misc]
+
+
+async def _retry_create_async(client, model, messages, max_tokens, temperature=0.3,
+                               tools=None):
+    """异步 LLM 调用，带指数退避重试（3 次）。"""
+    last_exc = None
+    kwargs = {"temperature": temperature, "max_tokens": max_tokens}
+    if tools:
+        kwargs["tools"] = tools
+
+    for attempt in range(_MAX_RETRIES):
+        try:
+            return await asyncio.to_thread(
+                client.chat.completions.create,
+                model=model,
+                messages=messages,
+                **kwargs,
+            )
+        except _RETRYABLE as e:
+            last_exc = e
+            delay = _RETRY_BASE_DELAY * (2 ** attempt)
+            logger.warning(
+                "LLM 异步调用失败 (attempt %d/%d)，%s 后重试: %s",
+                attempt + 1, _MAX_RETRIES, f"{delay:.1f}s", e,
+            )
+            if attempt < _MAX_RETRIES - 1:
+                await asyncio.sleep(delay)
+    raise last_exc  # type: ignore[misc]
+
+
+# ═══════════════════════════════════════════════════════════════
 #  Single-turn LLM call (for tech / fund —— 确定性流程)
 # ═══════════════════════════════════════════════════════════════
 
@@ -50,16 +122,16 @@ def _llm_chat(system_prompt: str, user_message: str, max_tokens: int = 800) -> s
     """单轮 LLM 调用——不涉及 tool calling，纯文本分析。"""
     client = build_client()
     model = llm_model()
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_message},
+    ]
 
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_message},
-        ],
-        temperature=0.3,
-        max_tokens=max_tokens,
-    )
+    try:
+        resp = _retry_create(client, model, messages, max_tokens)
+    except Exception as e:
+        return f"LLM 调用失败（已重试 {_MAX_RETRIES} 次）: {e}"
+
     return resp.choices[0].message.content or ""
 
 
@@ -67,9 +139,21 @@ def _llm_chat(system_prompt: str, user_message: str, max_tokens: int = 800) -> s
 #  ReAct loop (only for sentiment —— 需要 LLM 决策)
 # ═══════════════════════════════════════════════════════════════
 
+_FORCE_CONCLUDE_PROMPT = (
+    "\n\n⚠️ 你已经调用了足够多的工具，现在必须立即基于已获取的数据输出最终分析报告。"
+    "不要再调用任何工具，直接输出完整的分析结论。"
+)
+
+
 async def _run_agent_async(system_prompt: str, tools: list, user_message: str,
                            max_iter: int = 5) -> str:
-    """ReAct 循环（异步版）：供舆情 agent 使用，支持 MCP 异步工具。"""
+    """ReAct 循环（异步版）：供舆情/market/sector agent 使用，支持 MCP 异步工具。
+
+    内置防循环机制：
+    - 倒数第 2 轮注入强制收束提示，要求 LLM 输出结论
+    - 最后一轮去掉 tools，强制 LLM 生成纯文本回答
+    - 到达 max_iter 时做最后一次无工具尝试，而非直接返回超时
+    """
     client = build_client()
     model = llm_model()
 
@@ -83,18 +167,44 @@ async def _run_agent_async(system_prompt: str, tools: list, user_message: str,
         for t in tools
     ]
 
+    logger.info(
+        "[ReAct] 开始 ReAct 循环，共 %d 个工具可用: %s，最大 %d 轮",
+        len(tools), [t.name for t in tools], max_iter,
+    )
+
     for i in range(max_iter):
-        resp = await asyncio.to_thread(
-            client.chat.completions.create,
-            model=model,
-            messages=messages,
-            tools=tool_schemas,
-            temperature=0.3,
-            max_tokens=800,
-        )
+        # ── 强制收束：倒数第 2 轮注入终止提示 ──
+        if i == max_iter - 2:
+            logger.info("[ReAct] 第 %d 轮注入强制收束提示", i + 1)
+            messages.append({
+                "role": "user",
+                "content": _FORCE_CONCLUDE_PROMPT,
+            })
+
+        # ── 最后一轮：去掉 tools，强制纯文本输出 ──
+        current_tools = None if i == max_iter - 1 else tool_schemas
+        if current_tools is None:
+            logger.info("[ReAct] 最后一轮去掉 tools，强制 LLM 输出文本结论")
+
+        logger.debug("[ReAct] 第 %d/%d 轮 LLM 推理...", i + 1, max_iter)
+        t_start = time.time()
+        try:
+            resp = await _retry_create_async(
+                client, model, messages, max_tokens=800, tools=current_tools,
+            )
+        except Exception as e:
+            logger.error("[ReAct] LLM 调用最终失败: %s", e)
+            return f"LLM 调用失败（已重试 {_MAX_RETRIES} 次）: {e}"
+
         msg = resp.choices[0].message
+        elapsed = time.time() - t_start
 
         if msg.tool_calls:
+            logger.info(
+                "[ReAct] 第 %d 轮 LLM 决定调用 %d 个工具 (%.1fs): %s",
+                i + 1, len(msg.tool_calls), elapsed,
+                [tc.function.name for tc in msg.tool_calls],
+            )
             messages.append(msg)
 
             for tc in msg.tool_calls:
@@ -103,13 +213,29 @@ async def _run_agent_async(system_prompt: str, tools: list, user_message: str,
                     args = json.loads(tc.function.arguments)
                 except json.JSONDecodeError:
                     args = {}
+                    logger.warning("[ReAct] 工具 %s 参数解析失败，使用空参数", fn_name)
 
+                logger.debug("[ReAct] 调用工具 %s，参数: %s", fn_name, args)
+                t_tool = time.time()
                 if fn_name in tool_map:
                     try:
                         result = await tool_map[fn_name].ainvoke(args)
+                        tool_elapsed = time.time() - t_tool
+                        # 截断过长结果用于日志
+                        result_preview = str(result)[:200]
+                        logger.info(
+                            "[ReAct] 工具 %s 执行成功 (%.1fs)，结果预览: %s",
+                            fn_name, tool_elapsed, result_preview,
+                        )
                     except Exception as e:
+                        tool_elapsed = time.time() - t_tool
+                        logger.error(
+                            "[ReAct] 工具 %s 执行失败 (%.1fs): %s",
+                            fn_name, tool_elapsed, e,
+                        )
                         result = json.dumps({"error": str(e)}, ensure_ascii=False)
                 else:
+                    logger.warning("[ReAct] 未知工具: %s", fn_name)
                     result = json.dumps({"error": f"未知工具: {fn_name}"}, ensure_ascii=False)
 
                 messages.append({
@@ -118,9 +244,25 @@ async def _run_agent_async(system_prompt: str, tools: list, user_message: str,
                     "content": result,
                 })
         else:
+            logger.info(
+                "[ReAct] 第 %d 轮 LLM 生成最终回答 (%.1fs)，停止循环",
+                i + 1, elapsed,
+            )
             return msg.content or ""
 
-    return "分析超时（达到最大推理轮次）"
+    # ── 兜底：到达 max_iter 后做最后一次无工具调用 ──
+    logger.warning("[ReAct] 达到最大推理轮次 %d，尝试最后一次无工具收束", max_iter)
+    try:
+        resp = await _retry_create_async(
+            client, model, messages, max_tokens=800, tools=None,
+        )
+        content = resp.choices[0].message.content
+        if content:
+            return content
+    except Exception as e:
+        logger.error("[ReAct] 兜底收束也失败: %s", e)
+
+    return "分析超时（达到最大推理轮次，且无法生成有效结论）"
 
 
 # ═══════════════════════════════════════════════════════════════
@@ -174,10 +316,25 @@ async def sentiment_agent_node(state: AgentState) -> dict:
         mcp_tools = await get_sentiment_browser_tools()
     except Exception as e:
         mcp_tools = []
-        print(f"[sentiment] MCP 工具加载失败（降级为纯 API 模式）: {e}")
+        logger.error(
+            "[sentiment] MCP 工具加载时发生未预期异常（降级为纯 API 模式）: %s", e,
+            exc_info=True,
+        )
 
     sent_tools = SENT_TOOLS + mcp_tools
     has_browser = len(mcp_tools) > 0
+
+    if has_browser:
+        logger.info(
+            "[sentiment] Browser 工具可用（%d 个），使用 MCP + API 混合模式分析 %s",
+            len(mcp_tools), state["code"],
+        )
+    else:
+        logger.warning(
+            "[sentiment] Browser 工具不可用，降级为纯 API 模式分析 %s。"
+            " 请检查: 1) npx 是否安装 2) 网络是否可达 3) 查看上方 [MCP] 日志了解详情",
+            state["code"],
+        )
 
     if has_browser:
         msg = (
@@ -241,16 +398,18 @@ def synthesizer(state: AgentState) -> dict:
         f"请综合以上三份报告，输出综合研判。"
     )
 
-    resp = client.chat.completions.create(
-        model=model,
-        messages=[
-            {"role": "system", "content": SYNTH_PROMPT},
-            {"role": "user", "content": user_msg},
-        ],
-        temperature=0.3,
-        max_tokens=1000,
-    )
-    return {"final_report": resp.choices[0].message.content}
+    try:
+        resp = _retry_create(
+            client, model,
+            messages=[
+                {"role": "system", "content": SYNTH_PROMPT},
+                {"role": "user", "content": user_msg},
+            ],
+            max_tokens=1000,
+        )
+        return {"final_report": resp.choices[0].message.content}
+    except Exception as e:
+        return {"final_report": f"综合研判生成失败（已重试 {_MAX_RETRIES} 次）: {e}"}
 
 
 # ═══════════════════════════════════════════════════════════════

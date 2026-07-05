@@ -13,7 +13,7 @@ data:
 llm:
   provider: deepseek
   api_base: https://api.deepseek.com
-  model: deepseek-chat
+  model: deepseek-v4-pro
 
 analysis:
   ma_periods: [5, 10, 20, 60]
@@ -21,3 +21,38 @@ analysis:
   macd_slow: 26
   macd_signal: 9
   rsi_period: 14
+  bb_period: 20
+  bb_std: 2
+  kdj_n: 9
+  kdj_k: 3
+  kdj_d: 3
+
+# ── 日志配置 ──────────────────────────────────────────────────
+logging:
+  console:
+    enabled: true          # 是否输出到控制台
+    level: INFO            # 控制台最低级别
+  file:
+    enabled: true          # 是否输出到文件
+    level: DEBUG           # 文件最低级别（全量）
+    path: logs/app.log
+    max_bytes: 10485760    # 单文件最大 10 MB
+    backup_count: 5        # 保留最近 5 个备份
+  error_file:
+    enabled: true          # 是否单独输出错误文件
+    path: logs/error.log
+    max_bytes: 10485760
+    backup_count: 3
+  module_levels:           # 按模块名（logger name）单独调整级别
+    app.agents: DEBUG      # Agent 调度逻辑需要详细日志
+    app.data: INFO
+    app.skills: INFO
+    app.analysis: INFO
+    app.llm: INFO
+    app.db: WARNING        # SQL 细节太啰嗦
+    app.favorites: WARNING
+    urllib3: WARNING       # 第三方库噪音抑制
+    httpx: WARNING
+    akshare: WARNING
+    httpcore: WARNING
+    openai: WARNING

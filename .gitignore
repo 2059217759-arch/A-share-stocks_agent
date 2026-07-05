@@ -25,3 +25,6 @@ venv/
 
 # Claude Code
 .claude/
+
+# 日志文件
+logs/

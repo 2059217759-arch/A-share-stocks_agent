@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Date, Float, BigInteger, Integer, Index
+from sqlalchemy import Column, String, Date, Float, BigInteger, Integer, Index, DateTime, func
 from sqlalchemy.orm import DeclarativeBase
 
 # 定义 SQLAlchemy 的基础模型类，所有数据库表的模型都将继承自这个类。
@@ -66,3 +66,13 @@ class StockFinancialIndicator(Base):
         Index("idx_fi_code", "code"),
         Index("idx_fi_date", "report_date"),
     )
+
+
+class FavoriteStock(Base):
+    """收藏夹"""
+    __tablename__ = "favorite_stocks"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    code = Column(String(10), nullable=False, unique=True, comment="股票代码")
+    name = Column(String(50), comment="股票名称（冗余存储）")
+    created_at = Column(DateTime, server_default=func.now(), comment="收藏时间")

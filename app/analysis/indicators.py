@@ -1,28 +1,22 @@
-"""技术指标计算——MA / MACD / RSI"""
+"""技术指标计算——MA / MACD / RSI / BB / KDJ"""
 
-import yaml
 import pandas as pd
 import numpy as np
-from pathlib import Path
-
-_config_path = Path(__file__).parent.parent.parent / "config.yaml"
-
-
-def _load_config():
-    with open(_config_path) as f:
-        return yaml.safe_load(f)
+from app.config import get_config
 
 
 def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
-    """在日线数据上追加 MA、MACD、RSI 列。
+    """在日线数据上追加 MA、MACD、RSI、BB、KDJ 列。
 
-    df 需包含列: close
+    df 需包含列: close, high, low
     返回带以下新列的 DataFrame:
         ma_5, ma_10, ma_20, ma_60
         macd, macd_signal, macd_hist
         rsi
+        bb_upper, bb_middle, bb_lower
+        kdj_k, kdj_d, kdj_j
     """
-    cfg = _load_config()["analysis"]
+    cfg = get_config()["analysis"]
     
     # 创建一个排序后的 新DataFrame表，reset_index表示重置索引，
     # drop=True表示丢弃原来的索引列
@@ -54,6 +48,33 @@ def compute_indicators(df: pd.DataFrame) -> pd.DataFrame:
     avg_loss = loss.ewm(alpha=1 / period, adjust=False).mean()
     rs = avg_gain / avg_loss.replace(0, np.nan)
     df["rsi"] = 100.0 - (100.0 / (1.0 + rs))
+
+    # --- 布林带 (Bollinger Bands) ---
+    bb_mid = close.rolling(window=cfg["bb_period"]).mean()
+    bb_std = close.rolling(window=cfg["bb_period"]).std()
+    df["bb_middle"] = bb_mid
+    df["bb_upper"] = bb_mid + cfg["bb_std"] * bb_std
+    df["bb_lower"] = bb_mid - cfg["bb_std"] * bb_std
+
+    # --- KDJ ---
+    n, k_period, d_period = cfg["kdj_n"], cfg["kdj_k"], cfg["kdj_d"]
+    high_n = df["high"].rolling(window=n).max()
+    low_n = df["low"].rolling(window=n).min()
+    rsv = ((close - low_n) / (high_n - low_n).replace(0, np.nan)) * 100
+    rsv = rsv.fillna(50)  # 初始值取 50（中性）
+    # 逐日递推 K/D 值
+    k_vals = []
+    d_vals = []
+    prev_k, prev_d = 50.0, 50.0
+    for r in rsv:
+        cur_k = prev_k * (k_period - 1) / k_period + r / k_period if not pd.isna(r) else prev_k
+        cur_d = prev_d * (d_period - 1) / d_period + cur_k / d_period
+        k_vals.append(cur_k)
+        d_vals.append(cur_d)
+        prev_k, prev_d = cur_k, cur_d
+    df["kdj_k"] = k_vals
+    df["kdj_d"] = d_vals
+    df["kdj_j"] = [3 * k - 2 * d for k, d in zip(k_vals, d_vals)]
 
     return df
 
@@ -91,6 +112,38 @@ def summarize(df: pd.DataFrame) -> dict:
             signals.append({"type": "RSI", "signal": "超卖", "detail": f"RSI={rsi:.1f}，处于超卖区域"})
         else:
             signals.append({"type": "RSI", "signal": "中性", "detail": f"RSI={rsi:.1f}，处于中性区域"})
+
+    # 布林带
+    close_val = latest.get("close")
+    bb_upper = latest.get("bb_upper")
+    bb_lower = latest.get("bb_lower")
+    if (not pd.isna(close_val) and not pd.isna(bb_upper) and not pd.isna(bb_lower)):
+        if close_val > bb_upper:
+            signals.append({"type": "BB", "signal": "偏多", "detail": f"收盘价 {close_val:.2f} 突破布林上轨，强势"})
+        elif close_val < bb_lower:
+            signals.append({"type": "BB", "signal": "偏空", "detail": f"收盘价 {close_val:.2f} 跌破布林下轨，弱势"})
+        else:
+            signals.append({"type": "BB", "signal": "中性", "detail": "价格在布林带内运行"})
+
+    # KDJ
+    k = latest.get("kdj_k")
+    d = latest.get("kdj_d")
+    if not pd.isna(k) and not pd.isna(d):
+        prev = df.iloc[-2] if len(df) >= 2 else None
+        prev_k = prev.get("kdj_k") if prev is not None else None
+        prev_d = prev.get("kdj_d") if prev is not None else None
+        if k > 80:
+            signals.append({"type": "KDJ", "signal": "超买", "detail": f"K={k:.1f}，处于超买区域"})
+        elif k < 20:
+            signals.append({"type": "KDJ", "signal": "超卖", "detail": f"K={k:.1f}，处于超卖区域"})
+        elif (not pd.isna(prev_k) and not pd.isna(prev_d)
+              and prev_k <= prev_d and k > d and k < 40):
+            signals.append({"type": "KDJ", "signal": "偏多", "detail": f"K 上穿 D 金叉 (K={k:.1f})，短期看多"})
+        elif (not pd.isna(prev_k) and not pd.isna(prev_d)
+              and prev_k >= prev_d and k < d and k > 60):
+            signals.append({"type": "KDJ", "signal": "偏空", "detail": f"K 下穿 D 死叉 (K={k:.1f})，短期看空"})
+        else:
+            signals.append({"type": "KDJ", "signal": "中性", "detail": f"K={k:.1f} D={d:.1f}，中性区域"})
 
     return {
         "latest": {k: (round(v, 4) if isinstance(v, float) and not pd.isna(v) else v)

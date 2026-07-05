@@ -1,0 +1,38 @@
+[     554ms] [WARNING] document.domain mutation is ignored because the surrounding agent cluster is origin-keyed. @ https://finance.sina.com.cn/stock/:134
+[    1007ms] [ERROR] Access to XMLHttpRequest at 'https://gk.sina.cn/v1/gkmatch?id=r3748' from origin 'https://finance.sina.com.cn' has been blocked by CORS policy: No 'Access-Control-Allow-Origin' header is present on the requested resource. @ https://finance.sina.com.cn/stock/:710
+[    1010ms] [ERROR] Failed to load resource: net::ERR_FAILED @ https://gk.sina.cn/v1/gkmatch?id=r3748:0
+[    1046ms] TypeError: Cannot read properties of undefined (reading 'left')
+    at https://finance.sina.com.cn/stock/:822:38
+    at https://finance.sina.com.cn/stock/:840:8
+[    1245ms] [LOG] result=== {status: Object, timestamp: Sun Jul 05 13:29:30 +0800 2026, data: Object} @ https://n.sinaimg.cn/finance/stock/tzyb/stock_tzyb.js:18
+[   10791ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://jiaoyi.sina.com.cn/api/openapi_utf8.php/ZB_Room_Service.getTodayAllRoomList?&order=online_num&callback=jQuery111105506428440908611_1783229369944&page_index=0&page_num=15&dpc=1&_=1783229369945:0
+[   11560ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://image.sinajs.cn/newchart/hollow/small/nsh000001.gif?1783229371015:0
+[   11562ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://woocall.sina.com.cn/lib/IO.WebPush4.js:0
+[   11564ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://watchlist.finance.sina.com.cn/portfolio/api/openapi.php/HoldV2Service.getAllPySymbolsList?source=pc_mzx&type=cn&callback=sinajp_17832293710324907693800091534:0
+[   11579ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://d0.sina.com.cn/litong/zhitou/sinaads/release/sinaads.js:0
+[   11581ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://image.sinajs.cn/newchart/hollow/small/nsh000001.gif?1783229371110:0
+[   11584ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://d2.sina.com.cn/litong/zhitou/sinaads/release/sinaads.js:0
+[   11633ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://wq.finance.sina.com.cn/api/order/get_keywords?callback=jQuery111105506428440908611_1783229369946&page=1&num=5&_=1783229369948:0
+[   11778ms] [ERROR] Failed to load resource: net::ERR_CONNECTION_RESET @ https://interface.sina.cn/finance/api_stock_sdyj.d.json?page=1&pagesize=10&callback=sinajp_1783229371147607929131507685:0
+[   13394ms] [LOG] Log API response: Response @ https://n.sinaimg.cn/default/7bd4e141/20251210/log.js:21
+[   17667ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/250/cover_9ea3b103194bb7731f26a261dce98b53.jpg:0
+[   17669ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/32/cover_9d5d76a2abb7444915d069bda4fa7db1.jpg:0
+[   17677ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/18/cover_acd48b2a7f02ce2a181de4e103056379.jpg:0
+[   17677ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/220/cover_3ac14d7e3a1cb2c33ee95742397ec3a4.jpg:0
+[   17677ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/199/cover_86e1cc9c1fa8b34d61d797c11f9da594.jpg:0
+[   17677ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/105/cover_e0876ce708ffce1b667a2a4e7b5ded2f.jpg:0
+[   17696ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/55/cover_45adfd25860025590532857218bf12cf.jpg:0
+[   17698ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/218/cover_1bab44e9f45ac385183eb3d87bd4c4f4.jpg:0
+[   17701ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/195/cover_f1564ab8d1f11581520a9c80be348833.jpg:0
+[   17705ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/145/cover_6be33007aa0e5b0cd48f9c63c26dfc41.jpg:0
+[   17713ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/211/cover_d802ebcd3502bf996fbd30a680e8fdae.jpg:0
+[   17722ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/17/cover_626123197ee26035634032dd01faa9f8.jpg:0
+[   18726ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/103/cover_87391e4d298a75f5d398ecece022a4f9.jpg:0
+[   18730ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/32/cover_93b56345aee14558e86bc253ae43103b.jpg:0
+[   18736ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/99/cover_4bd045ba2047a2d104381cba3893a348.jpg:0
+[   18737ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/tiny85/145/cover_6be33007aa0e5b0cd48f9c63c26dfc41.jpg:0
+[   18797ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/tiny85/159/cover_92d76e850195bbf76ecb86984c07947f.jpg:0
+[   19798ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/166/cover_ecc30b466edd050201ad0a1ada7e8029.jpg:0
+[   20747ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/254/cover_ba95be4b1b646e3f52c7b270a5d9eacc.jpg:0
+[   20752ms] [ERROR] Failed to load resource: net::ERR_CERT_AUTHORITY_INVALID @ https://vipbook.sinaedge.com/bookcover/pics/217/cover_cdfa95975e277182107bc46c23c6d7c9.jpg:0
+[   20772ms] [VERBOSE] [DOM] Password field is not contained in a form: (More info: https://goo.gl/9p2vKq) %o @ https://finance.sina.com.cn/stock/:0

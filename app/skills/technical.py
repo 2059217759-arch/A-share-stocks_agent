@@ -78,7 +78,8 @@ class TechnicalSkill:
         result = summarize(df)
 
         recent = df.tail(10)[
-            ["trade_date", "close", "ma_5", "ma_20", "macd", "macd_signal", "rsi"]
+            ["trade_date", "close", "ma_5", "ma_20", "macd", "macd_signal", "rsi",
+             "bb_upper", "bb_middle", "bb_lower", "kdj_k", "kdj_d", "kdj_j"]
         ].to_dict("records")
         for r in recent:
             for k in r:

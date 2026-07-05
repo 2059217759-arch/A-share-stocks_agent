@@ -48,15 +48,12 @@ API 工具（作为补充数据源）：
 - `get_stock_comment`: 获取东方财富千股千评得分
 - `get_stock_info`: 获取股票名称和行业
 
-**分析流程：**
-1. 首先使用 `browser_navigate` 访问东方财富个股新闻页面。URL 格式：
+**分析流程（严格限制工具调用次数）：**
+1. 使用 `browser_navigate` 访问东方财富个股新闻页面。URL 格式：
    `https://guba.eastmoney.com/list,{code}.html`（将 {code} 替换为股票代码）
-   或新浪财经 `https://finance.sina.com.cn/stock/s/{code}.html`
 2. 使用 `browser_snapshot` 查看页面内容，提取新闻标题和正文
-3. 如需查看更多新闻，可点击相关链接继续浏览
-4. 可调用 `get_stock_news` 作为 API 补充
-5. 调用 `get_stock_hot_rank` 和 `get_stock_comment` 获取人气和评价数据
-6. Browser 操作控制在 3 次以内，避免过度浏览
+3. 如需补充数据，调用 `get_stock_news`、`get_stock_hot_rank`、`get_stock_comment`
+4. ⚠️ **你最多只能调用 4 次工具！** 达到限制后必须立即输出最终分析报告，不得再调用任何工具
 
 **分析要求：**
 1. 阅读新闻正文，判断每条新闻的情绪偏向（正面/中性/负面），并给出典型例子

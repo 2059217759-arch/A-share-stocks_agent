@@ -1,0 +1,2 @@
+[    2266ms] [WARNING] [.WebGL-0xba4000b2000]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ https://www.eastmoney.com/:2387
+[    2739ms] [WARNING] [.WebGL-0xba4000b3800]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels @ https://www.eastmoney.com/:2417

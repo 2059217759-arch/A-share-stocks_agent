@@ -1,17 +1,32 @@
 """数据获取模块——基于 AkShare"""
 
+import time
+import logging
 import akshare as ak
 import pandas as pd
-import yaml
 from datetime import datetime, timedelta
-from pathlib import Path
+from app.config import get_config
 
-_config_path = Path(__file__).parent.parent.parent / "config.yaml"
+logger = logging.getLogger(__name__)
 
 
-def _load_config():
-    with open(_config_path) as f:
-        return yaml.safe_load(f)
+# ── 舆情全量数据缓存（避免每次过滤单只股票都拉全市场）─────────────
+
+_cache: dict[str, tuple[float, "pd.DataFrame"]] = {}
+_CACHE_TTL = 300  # 秒
+
+
+def _cached_full_fetch(key: str, fetch_fn) -> "pd.DataFrame":
+    """TTL 缓存包装：同一 key 在 _CACHE_TTL 秒内命中缓存，否则重新拉取。"""
+    now = time.time()
+    if key in _cache:
+        ts, df = _cache[key]
+        if now - ts < _CACHE_TTL:
+            return df
+    df = fetch_fn()
+    if not df.empty:
+        _cache[key] = (now, df)
+    return df
 
 
 def _to_tx_symbol(symbol: str) -> str:
@@ -35,7 +50,7 @@ def fetch_daily_kline(symbol: str, days: int = None) -> pd.DataFrame:
         DataFrame，字段: code, trade_date, open, high, low, close, amount
     """
     if days is None:
-        days = _load_config()["data"]["default_days"]
+        days = get_config()["data"]["default_days"]
 
     end_date = datetime.now().strftime("%Y%m%d")
     start_date = (datetime.now() - timedelta(days=days * 2)).strftime("%Y%m%d")
@@ -131,7 +146,7 @@ def fetch_financial_indicators(symbol: str) -> pd.DataFrame:
             symbol=_to_em_dot_symbol(symbol) # 东方财富代码格式，如 000001.SZ
         )
     except Exception as e:
-        print(f"[fundamental] {symbol} 财务指标拉取失败: {e}")
+        logger.warning(f"[fundamental] {symbol} 财务指标拉取失败: {e}")
         return pd.DataFrame()
 
     if raw.empty:
@@ -156,7 +171,7 @@ def fetch_sentiment_news(symbol: str) -> pd.DataFrame:
     try:
         raw = ak.stock_news_em(symbol=symbol)
     except Exception as e:
-        print(f"[sentiment] {symbol} 新闻拉取失败: {e}")
+        logger.warning(f"[sentiment] {symbol} 新闻拉取失败: {e}")
         return pd.DataFrame()
     if raw.empty:
         return pd.DataFrame()
@@ -166,15 +181,15 @@ def fetch_sentiment_news(symbol: str) -> pd.DataFrame:
 
 
 def fetch_sentiment_comment(symbol: str) -> dict | None:
-    """从千股千评中查找指定股票的评语。
+    """从千股千评中查找指定股票的评语（全市场数据带 5 分钟缓存）。
 
     Returns:
         {"score": float, "comment": str} 或 None
     """
     try:
-        df = ak.stock_comment_em()
+        df = _cached_full_fetch("stock_comment_em", ak.stock_comment_em)
     except Exception as e:
-        print(f"[sentiment] 千股千评拉取失败: {e}")
+        logger.warning(f"[sentiment] 千股千评拉取失败: {e}")
         return None
     if df.empty:
         return None
@@ -189,15 +204,15 @@ def fetch_sentiment_comment(symbol: str) -> dict | None:
 
 
 def fetch_sentiment_hot_rank(symbol: str) -> dict | None:
-    """查询个股在东方财富人气榜的排名。
+    """查询个股在东方财富人气榜的排名（全市场数据带 5 分钟缓存）。
 
     Returns:
         {"rank": int, "total": int} 或 None
     """
     try:
-        df = ak.stock_hot_rank_em()
+        df = _cached_full_fetch("stock_hot_rank_em", ak.stock_hot_rank_em)
     except Exception as e:
-        print(f"[sentiment] 人气榜拉取失败: {e}")
+        logger.warning(f"[sentiment] 人气榜拉取失败: {e}")
         return None
     if df.empty:
         return None
@@ -220,9 +235,9 @@ def fetch_realtime_spot() -> pd.DataFrame:
     try:
         return ak.stock_zh_a_spot()
     except Exception as e:
-        print(f"[spot] 新浪数据源失败 ({e})，尝试东方财富...")
+        logger.warning(f"[spot] 新浪数据源失败 ({e})，尝试东方财富...")
     try:
         return ak.stock_zh_a_spot_em()
     except Exception as e:
-        print(f"[spot] 东方财富也失败了 ({e})")
+        logger.error(f"[spot] 东方财富也失败了 ({e})")
     return pd.DataFrame()
